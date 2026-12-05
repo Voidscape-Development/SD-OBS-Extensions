@@ -1,6 +1,7 @@
 import { connectionManager } from "./connection-manager";
 import type { SourceRef } from "./hotkey-provider";
 import type { FilterOperation } from "./types";
+import { VendorRequest, type GetFilterResponse } from "./vendor-protocol";
 
 /** A filter attached to a source. */
 export type FilterRef = {
@@ -104,4 +105,19 @@ export async function applyFilterOperation(
 	});
 
 	return enabled;
+}
+
+/**
+ * Resolves a filter's current name and UUID through the companion plugin.
+ *
+ * obs-websocket addresses filters by name alone and never reports their UUIDs,
+ * so this is the only way an action can follow a filter that was renamed. A
+ * filter still carrying the stored name wins; failing that, the stored UUID
+ * finds it under its new name.
+ */
+export async function getFilterIdentity(
+	instanceId: string,
+	filter: { sourceUuid?: string; sourceName?: string; filterName?: string; filterUuid?: string },
+): Promise<GetFilterResponse> {
+	return connectionManager.callVendor<GetFilterResponse>(instanceId, VendorRequest.getFilter, filter);
 }

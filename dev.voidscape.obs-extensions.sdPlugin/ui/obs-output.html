@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+	<head lang="en">
+		<title>OBS Output Settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+		<link rel="stylesheet" href="property-inspector.css" />
+	</head>
+
+	<body>
+		<nav class="tabs">
+			<button type="button" data-tab="settings" class="active">Settings</button>
+			<button type="button" data-tab="connections">Connections</button>
+		</nav>
+
+		<div class="tab-panel" data-tab="settings">
+			<sdpi-item label="OBS Instance">
+				<sdpi-select
+					id="instance"
+					setting="instanceId"
+					datasource="instances"
+					placeholder="Select an instance"
+				></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Output">
+				<sdpi-select id="output" setting="output" default="stream">
+					<option value="stream">Streaming</option>
+					<option value="record">Recording</option>
+					<option value="replay">Replay buffer</option>
+					<option value="virtualcam">Virtual camera</option>
+				</sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Running time">
+				<sdpi-checkbox setting="hideDuration" label="Hide how long streaming or recording has run"></sdpi-checkbox>
+			</sdpi-item>
+
+			<div
+				id="hint"
+				class="hint"
+				data-connected="Pressing starts or stops the output. The action shows whether it is running."
+			></div>
+		</div>
+
+		<div id="connections" class="tab-panel" data-tab="connections" hidden></div>
+
+		<script src="connections.js"></script>
+		<script src="live-action.js"></script>
+	</body>
+</html>

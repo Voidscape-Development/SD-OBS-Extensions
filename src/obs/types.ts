@@ -149,6 +149,8 @@ export type TriggerAssignment = {
 
 	/** For `filter`. */
 	filterName?: string;
+	/** Written by the plugin, with the companion, so a renamed filter is still found. */
+	filterUuid?: string;
 	filterOperation?: FilterSetOperation;
 };
 
@@ -160,6 +162,8 @@ export type FilterAssignment = {
 	sourceName?: string;
 	sourceUuid?: string;
 	filterName?: string;
+	/** Written by the plugin, with the companion, so a renamed filter is still found. */
+	filterUuid?: string;
 	/** Absent on a key, which always toggles. */
 	filterOperation?: FilterOperation | typeof NO_ACTION;
 };
@@ -191,3 +195,46 @@ export type DataSourceItemGroup = {
 };
 
 export type DataSourceResult = (DataSourceItem | DataSourceItemGroup)[];
+
+/* --- Live-state actions ---------------------------------------------------- */
+
+export type OutputSettings = {
+	output?: "stream" | "record" | "replay" | "virtualcam";
+	/** Streaming and recording show how long they have run, unless this is set. */
+	hideDuration?: boolean;
+} & SourceScopedSettings;
+
+/** The scene is the action's source. */
+export type SceneSettings = {
+	/** Which of studio mode's two scenes a press sets, and the key lights for. */
+	target?: "program" | "preview";
+} & SourceScopedSettings;
+
+/** The source is the scene, and the item is one of the sources in it. */
+export type VisibilitySettings = {
+	/** A scene item id, as text because that is what a dropdown stores. */
+	sceneItemId?: string;
+} & SourceScopedSettings;
+
+/** The source is the audio input. */
+export type AudioSettings = {
+	/** Decibels per detent of the dial, as text from its field. */
+	step?: string;
+} & SourceScopedSettings;
+
+/** The source and filter one dial adjusts a setting of. */
+export type FilterValueSettings = {
+	filterName?: string;
+	filterUuid?: string;
+	/** The filter's own settings key, e.g. `db` on a gain filter. */
+	setting?: string;
+	/** Per detent, and the optional bounds; all text from their fields. */
+	step?: string;
+	min?: string;
+	max?: string;
+} & SourceScopedSettings;
+
+export type PreviewSettings = {
+	/** Seconds between frames, as text from its field. */
+	interval?: string;
+} & SourceScopedSettings;

@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+	<head lang="en">
+		<title>OBS Filter Value Settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+		<link rel="stylesheet" href="property-inspector.css" />
+	</head>
+
+	<body>
+		<nav class="tabs">
+			<button type="button" data-tab="settings" class="active">Settings</button>
+			<button type="button" data-tab="connections">Connections</button>
+		</nav>
+
+		<div class="tab-panel" data-tab="settings">
+			<sdpi-item label="OBS Instance">
+				<sdpi-select
+					id="instance"
+					setting="instanceId"
+					datasource="instances"
+					placeholder="Select an instance"
+				></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Source">
+				<sdpi-select id="source" setting="sourceName" datasource="sources" placeholder="Select a source"></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Filter">
+				<sdpi-select
+					id="filter"
+					setting="filterName"
+					datasource="filters"
+					data-after="source"
+					placeholder="Select a filter"
+				></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Setting">
+				<sdpi-select
+					id="setting"
+					setting="setting"
+					datasource="settings"
+					data-after="filter"
+					placeholder="Select a setting"
+				></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Step">
+				<sdpi-textfield setting="step" placeholder="1"></sdpi-textfield>
+			</sdpi-item>
+
+			<sdpi-item label="Minimum">
+				<sdpi-textfield setting="min" placeholder="None"></sdpi-textfield>
+			</sdpi-item>
+
+			<sdpi-item label="Maximum">
+				<sdpi-textfield setting="max" placeholder="None"></sdpi-textfield>
+			</sdpi-item>
+
+			<div
+				id="hint"
+				class="hint"
+				data-connected="Turning adjusts the setting, pressing resets it to the filter's default. Set both bounds to show a bar."
+			></div>
+		</div>
+
+		<div id="connections" class="tab-panel" data-tab="connections" hidden></div>
+
+		<script src="connections.js"></script>
+		<script src="live-action.js"></script>
+	</body>
+</html>

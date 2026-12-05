@@ -88,6 +88,32 @@ be pointed at is discrete — a hotkey, or a filter going on or off. A turn
 therefore fires at most five times a second, rather than sending a flick's worth
 of *Start recording* at OBS. Turning a detent at a time is well inside that.
 
+### Live-state actions
+
+These six follow the OBS Filter model: what a key or touchscreen shows is read
+from OBS and kept current by its events, never assumed from a press.
+
+| Action | Key | Dial |
+| --- | --- | --- |
+| **OBS Output** | Starts or stops streaming, recording, the replay buffer or the virtual camera; lit while running. Streaming and recording show their running time as the title, unless hidden. | Press starts or stops; the touchscreen shows the state and time. |
+| **OBS Scene** | Switches to a scene, in program or (in studio mode) preview; lit while that scene is current. | Turning steps through the scene list in OBS's order; pressing switches to the chosen scene; the touchscreen names the current one. |
+| **OBS Source Visibility** | Shows or hides a source in a scene; lit while visible. Targets the scene item id, so renaming the source changes nothing. | Left hides, right shows, press toggles. |
+| **OBS Audio** | Mutes and unmutes an input; lit while live. | Turning sets the volume (step in dB is a setting); pressing mutes; the touchscreen draws the volume and a live level meter. |
+| **OBS Filter Value** | — | Turns one numeric setting of a filter up and down, such as a gain filter's level, with an optional step and bounds. Pressing resets it to the filter's default. Follows changes made in OBS. |
+| **OBS Preview** | A live thumbnail of a source or scene, refreshed on a set interval. A scene is outlined in red while live, and pressing switches to it. | The same, across the whole touchscreen segment. |
+
+The audio meter needs obs-websocket's high-volume `InputVolumeMeters` event,
+which arrives twenty times a second, so the plugin only subscribes to it on an
+instance while an OBS Audio dial is on screen.
+
+### Renames
+
+Every action stores the UUID of the source it points at next to its name. A
+name that still exists in OBS wins, since it is what was last picked; a name
+that has gone is looked up by UUID and the new name written back, on
+appearing and whenever OBS reports a rename. Filters work the same way with the
+companion plugin, which is the only way to learn a filter's UUID.
+
 ## Why the companion exists
 
 obs-websocket's `GetHotkeyList` returns a flat list of bare internal hotkey
@@ -105,6 +131,7 @@ connection:
 | Source hotkeys | Inferred from input kind, plus a runtime audio probe | Reported exactly by the source that registered them |
 | Duplicate names | `OBSBasic.SelectScene` and friends are ambiguous — first match wins | Every hotkey individually addressable |
 | Source renames | Break the button (targeting is by name) | Survive (targeting is by UUID) |
+| Filter renames | Break the button | Survive (targeting is by UUID) |
 | Requires | OBS Studio 33+ | OBS Studio 33+ |
 
 Nothing is unreachable in either mode: anything the curated catalog does not

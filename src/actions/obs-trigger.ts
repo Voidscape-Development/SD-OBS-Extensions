@@ -29,7 +29,7 @@ import {
 } from "../obs/types";
 import { handleConnectionRequest, type ConnectionRequest } from "./connections";
 import { parseDataSourceEvent, readAssignment, RotationThrottle } from "./dial";
-import { backfillSourceUuids, filterItems, instanceItems, notice, sourceItems } from "./property-inspector";
+import { filterItems, instanceItems, notice, sourceItems, syncIdentities, syncOnRename } from "./property-inspector";
 
 /** Every field one assignment stores, for reading it back out of settings. */
 const ASSIGNMENT_FIELDS = [
@@ -110,13 +110,18 @@ function describe(assignment: TriggerAssignment): string {
 export class ObsTriggerAction extends SingletonAction<TriggerSettings> {
 	readonly #rotation = new RotationThrottle();
 
+	constructor() {
+		super();
+		syncOnRename(this);
+	}
+
 	override async onWillAppear(ev: WillAppearEvent<TriggerSettings>): Promise<void> {
-		await backfillSourceUuids(ev.action, ev.payload.settings);
+		await syncIdentities(ev.action, ev.payload.settings);
 		await this.#describeInteractions(ev.action, ev.payload.settings);
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<TriggerSettings>): Promise<void> {
-		await backfillSourceUuids(ev.action, ev.payload.settings);
+		await syncIdentities(ev.action, ev.payload.settings);
 		await this.#describeInteractions(ev.action, ev.payload.settings);
 	}
 

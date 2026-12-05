@@ -22,7 +22,8 @@
  * obs-websocket vendor implementation.
  *
  * Exposes the hotkey registry over obs-websocket in a form that is actually
- * usable by a remote client. See vendor-protocol.h for the wire contract and
+ * usable by a remote client, along with filter identities, which
+ * obs-websocket does not report at all. See vendor-protocol.h for the wire contract and
  * the reasoning behind it.
  */
 
@@ -343,6 +344,80 @@ static void request_trigger_hotkey(obs_data_t *request_data, obs_data_t *respons
 }
 
 /* ------------------------------------------------------------------------- */
+/* GetFilter                                                                  */
+/* ------------------------------------------------------------------------- */
+
+struct filter_match {
+	const char *name;
+	const char *uuid;
+	obs_source_t *found;
+};
+
+static void match_filter_cb(obs_source_t *parent, obs_source_t *filter, void *param)
+{
+	UNUSED_PARAMETER(parent);
+	struct filter_match *match = param;
+
+	if (match->found)
+		return;
+
+	bool matched = !str_empty(match->name) ? str_eq(obs_source_get_name(filter), match->name)
+					       : str_eq(obs_source_get_uuid(filter), match->uuid);
+	if (matched)
+		match->found = obs_source_get_ref(filter);
+}
+
+/* By name first, then by UUID; returns a new reference or NULL. */
+static obs_source_t *find_filter(obs_source_t *parent, const char *name, const char *uuid)
+{
+	struct filter_match match = {.name = name, .uuid = NULL, .found = NULL};
+
+	if (!str_empty(name))
+		obs_source_enum_filters(parent, match_filter_cb, &match);
+
+	if (!match.found && !str_empty(uuid)) {
+		match.name = NULL;
+		match.uuid = uuid;
+		obs_source_enum_filters(parent, match_filter_cb, &match);
+	}
+
+	return match.found;
+}
+
+static void request_get_filter(obs_data_t *request_data, obs_data_t *response_data, void *priv_data)
+{
+	UNUSED_PARAMETER(priv_data);
+
+	const char *source_uuid = obs_data_get_string(request_data, "sourceUuid");
+	const char *source_name = obs_data_get_string(request_data, "sourceName");
+
+	obs_source_t *parent = str_empty(source_uuid) ? NULL : obs_get_source_by_uuid(source_uuid);
+	if (!parent && !str_empty(source_name))
+		parent = obs_get_source_by_name(source_name);
+
+	if (!parent) {
+		respond_error(response_data, "No source matched the supplied criteria.");
+		return;
+	}
+
+	obs_source_t *filter = find_filter(parent, obs_data_get_string(request_data, "filterName"),
+					   obs_data_get_string(request_data, "filterUuid"));
+
+	if (filter) {
+		respond_ok(response_data);
+		obs_data_set_string(response_data, "filterName", obs_source_get_name(filter));
+		obs_data_set_string(response_data, "filterUuid", obs_source_get_uuid(filter));
+		obs_data_set_string(response_data, "sourceName", obs_source_get_name(parent));
+		obs_data_set_string(response_data, "sourceUuid", obs_source_get_uuid(parent));
+		obs_source_release(filter);
+	} else {
+		respond_error(response_data, "No filter on that source matched the supplied criteria.");
+	}
+
+	obs_source_release(parent);
+}
+
+/* ------------------------------------------------------------------------- */
 /* Registration                                                               */
 /* ------------------------------------------------------------------------- */
 
@@ -359,6 +434,7 @@ bool obsx_vendor_register(void)
 	ok &= obs_websocket_vendor_register_request(vendor, OBSX_REQUEST_GET_VERSION, request_get_version, NULL);
 	ok &= obs_websocket_vendor_register_request(vendor, OBSX_REQUEST_GET_HOTKEYS, request_get_hotkeys, NULL);
 	ok &= obs_websocket_vendor_register_request(vendor, OBSX_REQUEST_TRIGGER_HOTKEY, request_trigger_hotkey, NULL);
+	ok &= obs_websocket_vendor_register_request(vendor, OBSX_REQUEST_GET_FILTER, request_get_filter, NULL);
 
 	if (!ok) {
 		obs_log(LOG_ERROR, "Failed to register one or more vendor requests.");

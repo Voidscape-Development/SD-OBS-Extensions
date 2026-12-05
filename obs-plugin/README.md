@@ -43,6 +43,7 @@ mirrored on the TypeScript side in `src/obs/vendor-protocol.ts`.
 | `GetVersion` | Capability probe; returns the protocol version. |
 | `GetHotkeys` | Full hotkey inventory with descriptions and resolved context. |
 | `TriggerHotkey` | Resolves a stable composite key to a live hotkey and fires it. |
+| `GetFilter` | Resolves a filter by name or UUID to its current name and UUID, so renamed filters are followed. |
 
 ### A note on hotkey IDs
 

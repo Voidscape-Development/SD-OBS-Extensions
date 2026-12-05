@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+	<head lang="en">
+		<title>OBS Source Visibility Settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+		<link rel="stylesheet" href="property-inspector.css" />
+	</head>
+
+	<body>
+		<nav class="tabs">
+			<button type="button" data-tab="settings" class="active">Settings</button>
+			<button type="button" data-tab="connections">Connections</button>
+		</nav>
+
+		<div class="tab-panel" data-tab="settings">
+			<sdpi-item label="OBS Instance">
+				<sdpi-select
+					id="instance"
+					setting="instanceId"
+					datasource="instances"
+					placeholder="Select an instance"
+				></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Scene">
+				<sdpi-select id="source" setting="sourceName" datasource="sources" placeholder="Select a scene"></sdpi-select>
+			</sdpi-item>
+
+			<sdpi-item label="Source">
+				<sdpi-select
+					id="sceneItemId"
+					setting="sceneItemId"
+					datasource="items"
+					data-after="source"
+					placeholder="Select a source"
+				></sdpi-select>
+			</sdpi-item>
+
+			<div
+				id="hint"
+				class="hint"
+				data-connected="Shows whether the source is visible in that scene, and follows changes made in OBS."
+			></div>
+		</div>
+
+		<div id="connections" class="tab-panel" data-tab="connections" hidden></div>
+
+		<script src="connections.js"></script>
+		<script src="live-action.js"></script>
+	</body>
+</html>

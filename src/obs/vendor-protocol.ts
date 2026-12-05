@@ -19,6 +19,7 @@ export const VendorRequest = {
 	getVersion: "GetVersion",
 	getHotkeys: "GetHotkeys",
 	triggerHotkey: "TriggerHotkey",
+	getFilter: "GetFilter",
 } as const;
 
 /**
@@ -63,4 +64,12 @@ export type TriggerHotkeyResponse = VendorResponse & {
 	/** How many hotkeys satisfied the criteria; above one means ambiguous. */
 	matches?: number;
 	matchedBy?: "uuid" | "name";
+};
+
+/** A filter's identity, resolved by the companion from a name or a UUID. */
+export type GetFilterResponse = VendorResponse & {
+	filterName: string;
+	filterUuid: string;
+	sourceName: string;
+	sourceUuid: string;
 };
