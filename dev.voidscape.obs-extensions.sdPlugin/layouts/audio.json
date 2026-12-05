@@ -1,0 +1,38 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/layout.json",
+	"id": "obsx-audio",
+	"items": [
+		{
+			"key": "title",
+			"type": "text",
+			"rect": [16, 8, 104, 24],
+			"font": { "size": 16, "weight": 600 },
+			"alignment": "left"
+		},
+		{
+			"key": "value",
+			"type": "text",
+			"rect": [120, 8, 64, 24],
+			"font": { "size": 16, "weight": 400 },
+			"alignment": "right"
+		},
+		{
+			"key": "meter",
+			"type": "bar",
+			"rect": [16, 44, 168, 12],
+			"value": 0,
+			"border_w": 0,
+			"bar_bg_c": "#333333",
+			"bar_fill_c": "0:#3fb950,0.75:#3fb950,0.85:#f5a623,1:#d9534f"
+		},
+		{
+			"key": "volume",
+			"type": "bar",
+			"rect": [16, 68, 168, 20],
+			"value": 0,
+			"border_w": 0,
+			"bar_bg_c": "#333333",
+			"bar_fill_c": "#af52de"
+		}
+	]
+}

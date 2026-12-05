@@ -59,6 +59,185 @@
 					"TitleAlignment": "middle"
 				}
 			]
+		},
+		{
+			"Name": "OBS Output",
+			"UUID": "dev.voidscape.obs-extensions.output",
+			"Icon": "imgs/actions/output/icon",
+			"Tooltip": "Starts and stops streaming, recording, the replay buffer or the virtual camera, and shows whether it is running.",
+			"PropertyInspectorPath": "ui/obs-output.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"Icon": "imgs/actions/output/key",
+				"layout": "$A1",
+				"TriggerDescription": {
+					"Push": "Start / stop",
+					"Touch": "Start / stop"
+				}
+			},
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/output/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/output/key-active",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"Name": "OBS Scene",
+			"UUID": "dev.voidscape.obs-extensions.scene",
+			"Icon": "imgs/actions/scene/icon",
+			"Tooltip": "Switches to a scene, and lights up while it is live. On a dial, turning steps through the scenes.",
+			"PropertyInspectorPath": "ui/obs-scene.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"Icon": "imgs/actions/scene/key",
+				"layout": "$A1",
+				"TriggerDescription": {
+					"Rotate": "Previous / next scene",
+					"Push": "Switch to scene",
+					"Touch": "Switch to scene"
+				}
+			},
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/scene/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/scene/key-active",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"Name": "OBS Source Visibility",
+			"UUID": "dev.voidscape.obs-extensions.visibility",
+			"Icon": "imgs/actions/visibility/icon",
+			"Tooltip": "Shows or hides a source in a scene, and shows which it currently is.",
+			"PropertyInspectorPath": "ui/obs-visibility.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"Icon": "imgs/actions/visibility/key",
+				"layout": "$A1",
+				"TriggerDescription": {
+					"Rotate": "Hide / show",
+					"Push": "Toggle",
+					"Touch": "Toggle"
+				}
+			},
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/visibility/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/visibility/key-active",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"Name": "OBS Audio",
+			"UUID": "dev.voidscape.obs-extensions.audio",
+			"Icon": "imgs/actions/audio/icon",
+			"Tooltip": "Mutes and unmutes an audio source and shows whether it is live. On a dial, turning sets the volume and the touchscreen shows a level meter.",
+			"PropertyInspectorPath": "ui/obs-audio.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"Icon": "imgs/actions/audio/key",
+				"layout": "layouts/audio.json",
+				"TriggerDescription": {
+					"Rotate": "Volume",
+					"Push": "Mute / unmute",
+					"Touch": "Mute / unmute"
+				}
+			},
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/audio/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/audio/key-active",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"Name": "OBS Filter Value",
+			"UUID": "dev.voidscape.obs-extensions.filter-value",
+			"Icon": "imgs/actions/filter-value/icon",
+			"Tooltip": "Turns a numeric filter setting up and down, such as a gain filter's level. Pressing resets it to its default.",
+			"PropertyInspectorPath": "ui/obs-filter-value.html",
+			"Controllers": [
+				"Encoder"
+			],
+			"Encoder": {
+				"Icon": "imgs/actions/filter-value/key",
+				"layout": "$B1",
+				"TriggerDescription": {
+					"Rotate": "Adjust",
+					"Push": "Reset to default",
+					"Touch": "Reset to default"
+				}
+			},
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/filter-value/key",
+					"TitleAlignment": "middle"
+				}
+			]
+		},
+		{
+			"Name": "OBS Preview",
+			"UUID": "dev.voidscape.obs-extensions.preview",
+			"Icon": "imgs/actions/preview/icon",
+			"Tooltip": "Shows a live thumbnail of a source or scene. Pointed at a scene, it outlines itself while live and switches to the scene when pressed.",
+			"PropertyInspectorPath": "ui/obs-preview.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"Icon": "imgs/actions/preview/key",
+				"layout": "$A0",
+				"TriggerDescription": {
+					"Push": "Switch to scene",
+					"Touch": "Switch to scene"
+				}
+			},
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/actions/preview/key",
+					"TitleAlignment": "middle"
+				},
+				{
+					"Image": "imgs/actions/preview/key-active",
+					"TitleAlignment": "middle"
+				}
+			]
 		}
 	],
 	"Category": "OBS Extensions",

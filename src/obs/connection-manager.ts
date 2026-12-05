@@ -1,6 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
-import OBSWebSocket from "obs-websocket-js/json";
-import type { OBSRequestTypes, OBSResponseTypes } from "obs-websocket-js";
+import OBSWebSocket, { EventSubscription } from "obs-websocket-js/json";
+import type { OBSEventTypes, OBSRequestTypes, OBSResponseTypes } from "obs-websocket-js";
 
 import type { ConnectionState, GlobalSettings, ObsInstance } from "./types";
 import { SUPPORTED_PROTOCOL_VERSION, VENDOR_NAME, VendorRequest, type GetVersionResponse } from "./vendor-protocol";
@@ -14,9 +14,10 @@ type Events = {
 	stateChanged: (state: ConnectionState) => void;
 	/** The configured instance list changed. */
 	instancesChanged: (instances: ObsInstance[]) => void;
-	/** A filter's enabled state changed in OBS. */
-	filterStateChanged: (event: { instanceId: string; sourceName: string; filterName: string; enabled: boolean }) => void;
 };
+
+/** Receives one obs-websocket event, along with the instance that sent it. */
+type ObsListener<E extends keyof OBSEventTypes> = (instanceId: string, data: OBSEventTypes[E]) => void;
 
 /** A single OBS endpoint and everything we track about it. */
 class ManagedConnection {
@@ -71,8 +72,11 @@ export class ConnectionManager {
 	readonly #listeners: { [K in keyof Events]: Events[K][] } = {
 		stateChanged: [],
 		instancesChanged: [],
-		filterStateChanged: [],
 	};
+	readonly #obsListeners: [keyof OBSEventTypes, ObsListener<never>][] = [];
+
+	/** Instances that some action wants audio levels from; see {@link setMeters}. */
+	#meters = new Set<string>();
 
 	/**
 	 * Loads the configured instances and brings up everything marked for
@@ -90,6 +94,35 @@ export class ConnectionManager {
 
 	public on<K extends keyof Events>(event: K, listener: Events[K]): void {
 		this.#listeners[event].push(listener);
+	}
+
+	/**
+	 * Listens for an obs-websocket event on every connection, present and
+	 * future, so actions need not track connections coming and going.
+	 */
+	public onObs<E extends keyof OBSEventTypes>(event: E, listener: ObsListener<E>): void {
+		this.#obsListeners.push([event, listener as ObsListener<never>]);
+
+		for (const connection of this.#connections.values()) {
+			this.#bind(connection, event, listener as ObsListener<never>);
+		}
+	}
+
+	/**
+	 * Sets which instances stream `InputVolumeMeters`. That event arrives
+	 * twenty times a second, so it is only subscribed to while an action is on
+	 * screen to draw it.
+	 */
+	public setMeters(instanceIds: Set<string>): void {
+		const previous = this.#meters;
+		this.#meters = instanceIds;
+
+		for (const connection of this.#connections.values()) {
+			const id = connection.instance.id;
+			if (previous.has(id) !== instanceIds.has(id) && connection.status === "connected") {
+				void connection.obs.reidentify({ eventSubscriptions: this.#subscriptions(id) }).catch(() => undefined);
+			}
+		}
 	}
 
 	public getInstances(): ObsInstance[] {
@@ -263,14 +296,23 @@ export class ConnectionManager {
 			streamDeck.logger.warn(`OBS '${connection.instance.name}' connection error: ${err.message}`);
 		});
 
-		connection.obs.on("SourceFilterEnableStateChanged", (ev) => {
-			this.#emit("filterStateChanged", {
-				instanceId: connection.instance.id,
-				sourceName: ev.sourceName,
-				filterName: ev.filterName,
-				enabled: ev.filterEnabled,
-			});
-		});
+		for (const [event, listener] of this.#obsListeners) {
+			this.#bind(connection, event, listener);
+		}
+	}
+
+	#bind(connection: ManagedConnection, event: keyof OBSEventTypes, listener: ObsListener<never>): void {
+		connection.obs.on(event, ((data: never) => {
+			try {
+				listener(connection.instance.id, data);
+			} catch (err) {
+				streamDeck.logger.error(`Listener for '${event}' threw.`, err);
+			}
+		}) as never);
+	}
+
+	#subscriptions(instanceId: string): number {
+		return EventSubscription.All | (this.#meters.has(instanceId) ? EventSubscription.InputVolumeMeters : 0);
 	}
 
 	async #open(connection: ManagedConnection): Promise<void> {
@@ -286,7 +328,7 @@ export class ConnectionManager {
 			const { obsWebSocketVersion } = await connection.obs.connect(
 				connection.url,
 				connection.instance.password || undefined,
-				{ rpcVersion: 1 },
+				{ rpcVersion: 1, eventSubscriptions: this.#subscriptions(connection.instance.id) },
 			);
 
 			connection.obsWebSocketVersion = obsWebSocketVersion;

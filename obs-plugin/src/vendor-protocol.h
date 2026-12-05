@@ -138,6 +138,36 @@
  */
 #define OBSX_REQUEST_TRIGGER_HOTKEY "TriggerHotkey"
 
+/*
+ * GetFilter
+ *
+ * request:  {
+ *             "sourceUuid": "4f8c...",       // either, UUID preferred
+ *             "sourceName": "Camera",
+ *             "filterName": "Colour Grade",   // either, name preferred
+ *             "filterUuid": "9a1e..."
+ *           }
+ * response: {
+ *             "success":    true,
+ *             "filterName": "Colour Grade",
+ *             "filterUuid": "9a1e...",
+ *             "sourceName": "Camera",
+ *             "sourceUuid": "4f8c..."
+ *           }
+ *
+ * obs-websocket addresses filters by name alone and never reports their
+ * UUIDs, so a renamed filter is lost to a client that stored its name. This
+ * resolves a filter either way: a filter still carrying the given name wins,
+ * since that is what the user last picked, and otherwise the UUID finds it
+ * under whatever it has been renamed to. Clients store the UUID returned here
+ * and write back the name.
+ *
+ * Added after protocol version 1 shipped without changing anything in it, so
+ * the version is unchanged; a companion that predates it fails the request,
+ * and clients carry on targeting the filter by name.
+ */
+#define OBSX_REQUEST_GET_FILTER "GetFilter"
+
 /* Response fields shared by every request. */
 #define OBSX_FIELD_SUCCESS "success"
 #define OBSX_FIELD_ERROR "error"

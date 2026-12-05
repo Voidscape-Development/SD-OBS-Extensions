@@ -25,7 +25,7 @@ import {
 } from "../obs/types";
 import { handleConnectionRequest, type ConnectionRequest } from "./connections";
 import { parseDataSourceEvent, readAssignment, RotationThrottle } from "./dial";
-import { backfillSourceUuids, filterItems, instanceItems, sourceItems } from "./property-inspector";
+import { filterItems, instanceItems, sourceItems, syncIdentities, syncOnRename } from "./property-inspector";
 
 /** Key states, in the order the manifest declares them. */
 const STATE_OFF = 0;
@@ -96,9 +96,10 @@ export class ObsFilterAction extends SingletonAction<FilterSettings> {
 
 		// Keeps actions in step with changes made anywhere else, including in
 		// the OBS interface itself.
-		connectionManager.on("filterStateChanged", (ev) => {
-			void this.#applyToMatching(ev.instanceId, ev.sourceName, ev.filterName, ev.enabled);
+		connectionManager.onObs("SourceFilterEnableStateChanged", (instanceId, ev) => {
+			void this.#applyToMatching(instanceId, ev.sourceName, ev.filterName, ev.filterEnabled);
 		});
+		syncOnRename(this);
 
 		// A reconnect is the one moment an action may have missed events, so
 		// re-read rather than trusting what is on screen.
@@ -106,11 +107,12 @@ export class ObsFilterAction extends SingletonAction<FilterSettings> {
 	}
 
 	override async onWillAppear(ev: WillAppearEvent<FilterSettings>): Promise<void> {
+		await syncIdentities(ev.action, ev.payload.settings);
 		await this.#render(ev.action, ev.payload.settings);
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<FilterSettings>): Promise<void> {
-		await backfillSourceUuids(ev.action, ev.payload.settings);
+		await syncIdentities(ev.action, ev.payload.settings);
 		await this.#render(ev.action, ev.payload.settings);
 	}
 

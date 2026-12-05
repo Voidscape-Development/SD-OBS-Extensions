@@ -1,12 +1,11 @@
-import streamDeck, { type DialAction, type KeyAction } from "@elgato/streamdeck";
+import streamDeck, { type DialAction, type KeyAction, type SingletonAction } from "@elgato/streamdeck";
 
 import { connectionManager } from "../obs/connection-manager";
-import { listFilters, listSources } from "../obs/sources";
+import { getFilterIdentity, listFilters, listSources } from "../obs/sources";
 import {
 	DIAL_INTERACTIONS,
 	type DataSourceItem,
 	type DataSourceResult,
-	type DialInteraction,
 	type SourceScope,
 	type SourceScopedSettings,
 } from "../obs/types";
@@ -27,8 +26,8 @@ export function instanceItems(): DataSourceItem[] {
 	return connectionManager.getInstances().map((instance) => ({ label: instance.name, value: instance.id }));
 }
 
-/** Inputs and scenes on the selected instance, grouped and alphabetical. */
-export async function sourceItems(scope: SourceScope): Promise<DataSourceResult> {
+/** Inputs and scenes on the selected instance, grouped and alphabetical; or only one of the two. */
+export async function sourceItems(scope: SourceScope, only?: "inputs" | "scenes"): Promise<DataSourceResult> {
 	const { instanceId } = scope;
 	if (!instanceId || !connectionManager.isConnected(instanceId)) {
 		return notice("Connect to an OBS instance first");
@@ -44,11 +43,11 @@ export async function sourceItems(scope: SourceScope): Promise<DataSourceResult>
 		const scenes = sources.filter((source) => source.isScene);
 		const result: DataSourceResult = [];
 
-		if (inputs.length > 0) {
+		if (inputs.length > 0 && only !== "scenes") {
 			result.push({ label: "Sources", children: inputs.map((source) => ({ label: source.name, value: source.name })) });
 		}
 
-		if (scenes.length > 0) {
+		if (scenes.length > 0 && only !== "inputs") {
 			result.push({ label: "Scenes", children: scenes.map((scene) => ({ label: scene.name, value: scene.name })) });
 		}
 
@@ -84,15 +83,21 @@ export async function filterItems(scope: SourceScope): Promise<DataSourceResult>
 }
 
 /**
- * Resolves the selected sources' UUIDs and stores them alongside their names,
- * so requests can target a source by UUID; a rename in OBS then leaves the
- * action working rather than pointing at a name that no longer exists.
+ * Keeps an action's stored sources and filters pointed at the same objects in
+ * OBS, whatever they have since been renamed to.
  *
- * A key has one source to resolve, a dial one per interaction, and they are
- * written back together so a dial costs the same single settings round trip a
- * key always did.
+ * A name that still exists in OBS wins, since that is what the user last
+ * picked; its UUID is stored alongside it. A name that no longer exists is
+ * looked up by the stored UUID instead, and the new name written back, so a
+ * rename in OBS leaves the action working and its dropdowns showing the
+ * truth. Filters need the companion plugin for this, because obs-websocket
+ * never reports a filter's UUID.
+ *
+ * Every assignment is visited, a key's unprefixed one and a dial's three, and
+ * the result is written back in one go so it costs a single settings round
+ * trip.
  */
-export async function backfillSourceUuids<T extends SourceScopedSettings>(
+export async function syncIdentities<T extends SourceScopedSettings>(
 	target: KeyAction<T> | DialAction<T>,
 	settings: T,
 ): Promise<void> {
@@ -101,26 +106,49 @@ export async function backfillSourceUuids<T extends SourceScopedSettings>(
 		return;
 	}
 
-	/** A key's single source is stored unprefixed, hence the `undefined`. */
-	const interactions: (DialInteraction | undefined)[] = target.isDial() ? [...DIAL_INTERACTIONS] : [undefined];
 	const updates: Record<string, string> = {};
+	const set = (key: string, value: string | undefined): void => {
+		if (value && value !== settings[key]) {
+			updates[key] = value;
+		}
+	};
 
 	try {
 		const sources = await listSources(instanceId);
 
-		for (const interaction of interactions) {
-			const nameKey = interaction ? interactionKey(interaction, "sourceName") : "sourceName";
-			const uuidKey = interaction ? interactionKey(interaction, "sourceUuid") : "sourceUuid";
+		for (const interaction of [undefined, ...DIAL_INTERACTIONS]) {
+			const key = (field: string): string => (interaction ? interactionKey(interaction, field) : field);
 
-			const sourceName = settings[nameKey];
+			const sourceName = settings[key("sourceName")];
+			const sourceUuid = settings[key("sourceUuid")];
 			if (typeof sourceName !== "string" || !sourceName) {
 				continue;
 			}
 
-			const uuid = sources.find((source) => source.name === sourceName)?.uuid;
-			if (uuid && uuid !== settings[uuidKey]) {
-				updates[uuidKey] = uuid;
+			const source =
+				sources.find((candidate) => candidate.name === sourceName) ??
+				sources.find((candidate) => candidate.uuid && candidate.uuid === sourceUuid);
+			if (!source) {
+				continue;
 			}
+
+			set(key("sourceName"), source.name);
+			set(key("sourceUuid"), source.uuid);
+
+			const filterName = settings[key("filterName")];
+			if (typeof filterName !== "string" || !filterName || !connectionManager.hasCompanion(instanceId)) {
+				continue;
+			}
+
+			const filter = await getFilterIdentity(instanceId, {
+				sourceUuid: source.uuid,
+				sourceName: source.name,
+				filterName,
+				filterUuid: settings[key("filterUuid")] as string | undefined,
+			}).catch(() => undefined);
+
+			set(key("filterName"), filter?.filterName);
+			set(key("filterUuid"), filter?.filterUuid);
 		}
 	} catch {
 		// Best effort; requests fall back to targeting by name.
@@ -131,5 +159,20 @@ export async function backfillSourceUuids<T extends SourceScopedSettings>(
 	// back as a settings event, which is where this is called from.
 	if (Object.keys(updates).length > 0) {
 		await target.setSettings({ ...settings, ...updates } as T);
+	}
+}
+
+/** Re-syncs every action on screen whenever OBS reports a rename. */
+export function syncOnRename<T extends SourceScopedSettings>(owner: SingletonAction<T>): void {
+	for (const event of ["InputNameChanged", "SceneNameChanged", "SourceFilterNameChanged"] as const) {
+		connectionManager.onObs(event, (instanceId) => {
+			for (const current of owner.actions) {
+				void current.getSettings().then((settings) => {
+					if (settings.instanceId === instanceId) {
+						return syncIdentities(current, settings);
+					}
+				});
+			}
+		});
 	}
 }
