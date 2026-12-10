@@ -20,7 +20,8 @@ jobs:
 
   # The two halves of this repository are built by separate toolchains, and the
   # OBS matrix is expensive, so each only runs when its own files moved. Tags
-  # always build both, since a release needs the full set of artifacts.
+  # and the default branch always build both, since a release and the nightly
+  # pre-release need the full set of artifacts.
   changes:
     name: Detect Changes 🔎
     runs-on: ubuntu-24.04
@@ -48,7 +49,7 @@ jobs:
         id: gate
         run: |
           : Resolve Gates 🚦
-          if [[ "${GITHUB_REF_TYPE}" == 'tag' ]]; then
+          if [[ "${GITHUB_REF_TYPE}" == 'tag' || "${GITHUB_REF_NAME}" =~ ^(main|master)$ ]]; then
             echo 'obsPlugin=true' >> $GITHUB_OUTPUT
             echo 'streamDeck=true' >> $GITHUB_OUTPUT
           else
@@ -167,3 +168,97 @@ jobs:
             ${{ github.workspace }}/*.ddeb
             ${{ github.workspace }}/*.tar.xz
             ${{ github.workspace }}/*.streamDeckPlugin
+
+  nightly-release:
+    name: Update Nightly Pre-Release 🌙
+    if: github.ref_type == 'branch' && (github.ref_name == 'master' || github.ref_name == 'main')
+    runs-on: ubuntu-24.04
+    needs: [build-obs-plugin, build-streamdeck-plugin]
+    concurrency:
+      group: nightly-release
+      cancel-in-progress: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NIGHTLY_TAG: nightly
+    steps:
+      - name: Download Build Artifacts 📥
+        uses: actions/download-artifact@v4
+
+      - name: Collect Files 🏷️
+        run: |
+          : Collect Files 🏷️
+          if [[ "${RUNNER_DEBUG}" ]]; then set -x; fi
+          shopt -s extglob
+          shopt -s nullglob
+
+          root_dir="$(pwd)"
+          commit_hash="${GITHUB_SHA:0:9}"
+
+          variants=(
+            'windows-x64;zip|exe'
+            'macos-universal;tar.xz|pkg'
+            'ubuntu-26.04-x86_64;tar.xz|deb|ddeb'
+            'sources;tar.xz'
+            'streamdeck;streamDeckPlugin'
+          )
+
+          mkdir -p "${root_dir}/nightly"
+          for variant_data in "${variants[@]}"; do
+            IFS=';' read -r variant suffix <<< "${variant_data}"
+
+            candidates=(*-${variant}-${commit_hash}/@(*|*-dbgsym).@(${suffix}))
+
+            for candidate in "${candidates[@]}"; do
+              mv "${candidate}" "${root_dir}/nightly"
+            done
+          done
+
+      - name: Generate Release Notes 🪪
+        run: |
+          : Generate Release Notes 🪪
+          if [[ "${RUNNER_DEBUG}" ]]; then set -x; fi
+          shopt -s extglob
+          shopt -s nullglob
+
+          notes="${{ github.workspace }}/NIGHTLY.md"
+          {
+            echo "Rolling development build of \`${GITHUB_REF_NAME}\`, rebuilt every time a commit lands."
+            echo "These builds are untested and may be unstable; use a tagged release for production."
+            echo
+            echo "**Commit:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+            echo "**Built:** $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo
+            echo "### Checksums"
+            for file in nightly/@(*.exe|*.deb|*.ddeb|*.pkg|*.tar.xz|*.zip|*.streamDeckPlugin); do
+              echo "    ${file##*/}: $(sha256sum "${file}" | cut -d " " -f 1)"
+            done
+          } > "${notes}"
+
+      - name: Publish Nightly Pre-Release 🌙
+        run: |
+          : Publish Nightly Pre-Release 🌙
+          if [[ "${RUNNER_DEBUG}" ]]; then set -x; fi
+          shopt -s extglob
+          shopt -s nullglob
+
+          files=(nightly/@(*.exe|*.deb|*.ddeb|*.pkg|*.tar.xz|*.zip|*.streamDeckPlugin))
+          if (( ${#files[@]} == 0 )); then
+            echo '::error::No build artifacts found to publish.'
+            exit 1
+          fi
+
+          # Replace the previous nightly release and move its tag to this commit.
+          gh release delete "${NIGHTLY_TAG}" --cleanup-tag --yes || true
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${NIGHTLY_TAG}" || true
+
+          gh release create "${NIGHTLY_TAG}" \
+            --target "${GITHUB_SHA}" \
+            --prerelease \
+            --latest=false \
+            --title "OBS Extensions Nightly (${GITHUB_SHA:0:9})" \
+            --notes-file "${{ github.workspace }}/NIGHTLY.md" \
+            "${files[@]}"

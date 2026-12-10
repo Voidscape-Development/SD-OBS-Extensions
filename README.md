@@ -164,17 +164,24 @@ npm run format       # prettier over src/ and the property inspectors
 
 Both halves build in CI, and each only runs when its own files change — a
 TypeScript-only commit does not spend time on the three-platform OBS matrix.
-Tags build everything, since a release needs the full set of artifacts.
+Tags and pushes to `main` build everything, since a release and the nightly
+pre-release need the full set of artifacts.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | `pull-request.yaml` | Pull requests | Formatting checks, then whichever halves changed. |
-| `push.yaml` | `main`, `release/**`, tags | The same, plus a draft release on a version tag. |
+| `push.yaml` | `main`, `release/**`, tags | The same, plus a draft release on a version tag and the nightly pre-release on `main`. |
 | `dispatch.yaml` | Manual | Build either half on demand. |
 
 ### Getting a development build
 
-Every run of the Stream Deck job uploads two artifacts:
+Every push to `main` replaces the **`nightly`** pre-release on the
+[Releases page](../../releases/tag/nightly) with fresh builds of both halves —
+the `.streamDeckPlugin` and the OBS companion packages — so no GitHub account
+is needed to download them. These builds are untested; use a tagged release
+for anything that matters.
+
+For other branches and pull requests, every run of the Stream Deck job uploads two artifacts:
 
 - **`…-streamdeck-<commit>`** — a `.streamDeckPlugin` file. Download it, unzip,
   and double-click to install; Stream Deck handles the rest.
