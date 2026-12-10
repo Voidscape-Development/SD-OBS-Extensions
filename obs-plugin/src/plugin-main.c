@@ -19,15 +19,17 @@
  */
 
 /*
- * Adds nothing to the OBS UI. Its only job is to expose the parts of the
- * hotkey registry that obs-websocket cannot, as vendor requests on the
- * obs-websocket connection the Stream Deck plugin already holds.
+ * Exposes the parts of the hotkey registry that obs-websocket cannot, as
+ * vendor requests on the obs-websocket connection the Stream Deck plugin
+ * already holds. On Windows and macOS it also offers to install the bundled
+ * Stream Deck plugin.
  */
 
 #include <obs-module.h>
 
 #include "hotkey-vendor.h"
 #include "plugin-support.h"
+#include "streamdeck-installer.h"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
@@ -45,6 +47,7 @@ MODULE_EXPORT const char *obs_module_description(void)
 bool obs_module_load(void)
 {
 	obs_log(LOG_INFO, "Loading version %s", PLUGIN_VERSION);
+	obsx_streamdeck_installer_init();
 	return true;
 }
 
@@ -60,6 +63,7 @@ void obs_module_post_load(void)
 
 void obs_module_unload(void)
 {
+	obsx_streamdeck_installer_free();
 	obsx_vendor_unregister();
 	obs_log(LOG_INFO, "Unloaded");
 }

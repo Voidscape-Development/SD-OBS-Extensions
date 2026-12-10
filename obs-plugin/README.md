@@ -1,7 +1,8 @@
 # OBS Extensions — companion plugin
 
 An optional native OBS Studio plugin that makes the Stream Deck plugin's hotkey
-support exact instead of approximate. It adds nothing to the OBS interface.
+support exact instead of approximate. On Windows and macOS it can also install
+the Stream Deck plugin; see [Installing the Stream Deck plugin](#installing-the-stream-deck-plugin).
 
 ## Why it exists
 
@@ -57,6 +58,27 @@ but clients must never store it. Instead store the composite of
 `TriggerHotkey` resolves in two passes: the first honours `contextUuid`, and if
 nothing matches it retries against `contextName`, so a source that was deleted
 and re-created under the same name keeps working.
+
+## Installing the Stream Deck plugin
+
+The macOS and Windows packages built by CI bundle the packaged Stream Deck
+plugin in the module's `data/` directory. When OBS finishes loading and Stream
+Deck is installed without the plugin, the companion offers to install it;
+accepting opens the bundled `.streamDeckPlugin`, which Stream Deck installs.
+Declining is remembered in the OBS user config (`[OBSExtensions]
+DeclinedStreamDeckInstall`), and **Tools → Install OBS Extensions Stream Deck
+Plugin** stays available, which also updates an existing install.
+
+Local builds have no bundled plugin, so neither appears. To try it, pack the
+Stream Deck plugin into `data/` before configuring:
+
+```sh
+# From the repository root
+npm ci && npm run build
+npx streamdeck pack ./dev.voidscape.obs-extensions.sdPlugin --output obs-plugin/data --force --no-file-list
+```
+
+Linux has no Stream Deck app, so the installer is not built there.
 
 ## Requirements
 

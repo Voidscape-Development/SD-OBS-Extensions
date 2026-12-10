@@ -71,10 +71,36 @@ jobs:
             echo "pluginName=${plugin_name}" >> $GITHUB_OUTPUT
           fi
 
+  # The macOS and Windows packages bundle the Stream Deck plugin, which the
+  # companion offers to install; streamdeck-installer.c finds it in data/.
+  streamdeck-bundle:
+    name: Pack Stream Deck Plugin for Bundling 🎛️
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Pack Plugin 📀
+        run: |
+          : Pack Plugin 📀
+          npm ci
+          npm run build
+          npx streamdeck pack ./dev.voidscape.obs-extensions.sdPlugin --output bundle --force --no-file-list
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streamdeck-bundle
+          path: ${{ github.workspace }}/bundle/*.streamDeckPlugin
+          if-no-files-found: error
+
   macos-build:
     name: Build for macOS 🍏
     runs-on: macos-26
-    needs: check-event
+    needs: [check-event, streamdeck-bundle]
     defaults:
       run:
         shell: zsh --no-rcs --errexit --pipefail {0}
@@ -133,6 +159,12 @@ jobs:
           provisioningProfile: ${{ secrets.MACOS_SIGNING_PROVISIONING_PROFILE }}
           notarizationUser: ${{ secrets.MACOS_NOTARIZATION_USERNAME }}
           notarizationPassword: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
+
+      - name: Bundle Stream Deck Plugin 🎛️
+        uses: actions/download-artifact@v4
+        with:
+          name: streamdeck-bundle
+          path: ${{ github.workspace }}/obs-plugin/data
 
       - name: Build Plugin 🧱
         uses: ./.github/actions/build-plugin
@@ -256,7 +288,7 @@ jobs:
   windows-build:
     name: Build for Windows 🪟
     runs-on: windows-2025-vs2026
-    needs: check-event
+    needs: [check-event, streamdeck-bundle]
     defaults:
       run:
         shell: pwsh
@@ -280,6 +312,12 @@ jobs:
 
           "pluginName=${ProductName}" >> $env:GITHUB_OUTPUT
           "pluginVersion=${ProductVersion}" >> $env:GITHUB_OUTPUT
+
+      - name: Bundle Stream Deck Plugin 🎛️
+        uses: actions/download-artifact@v4
+        with:
+          name: streamdeck-bundle
+          path: ${{ github.workspace }}/obs-plugin/data
 
       - name: Build Plugin 🧱
         uses: ./.github/actions/build-plugin
