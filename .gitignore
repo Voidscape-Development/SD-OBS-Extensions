@@ -23,3 +23,6 @@ obs-plugin/cmake/.CMakeBuildNumber
 
 # macOS legacy resource forks
 .DS_Store
+
+# Packaged Stream Deck plugin bundled into the companion by CI
+obs-plugin/data/*.streamDeckPlugin

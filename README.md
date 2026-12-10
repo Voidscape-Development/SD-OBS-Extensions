@@ -12,7 +12,10 @@ Two pieces live in this repository:
 | `obs-plugin/` | The optional companion OBS Studio plugin (C). |
 
 The Stream Deck plugin works on its own. The companion is a strict upgrade —
-see [Why the companion exists](#why-the-companion-exists).
+see [Why the companion exists](#why-the-companion-exists). Its Windows and
+macOS packages also bundle the Stream Deck plugin, and offer to install it when
+Stream Deck is present without it — see
+[`obs-plugin/README.md`](obs-plugin/README.md#installing-the-stream-deck-plugin).
 
 ## Actions
 
