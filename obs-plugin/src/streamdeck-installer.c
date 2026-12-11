@@ -74,20 +74,32 @@ static bool ask(const char *title, const char *text)
 static void install(void *unused)
 {
 	UNUSED_PARAMETER(unused);
-	char *bundle = obs_module_file(SD_PLUGIN_UUID ".streamDeckPlugin");
+	/* The module path may be relative to OBS's working directory, which Stream
+	 * Deck does not share, so hand it an absolute path. */
+	char *rel = obs_module_file(SD_PLUGIN_UUID ".streamDeckPlugin");
+	char *bundle = rel ? os_get_abs_path_ptr(rel) : NULL;
+	bfree(rel);
 	if (!bundle)
 		return;
 	obs_log(LOG_INFO, "Opening %s to install the Stream Deck plugin", bundle);
 #ifdef _WIN32
+	for (char *c = bundle; *c; c++)
+		if (*c == '/')
+			*c = '\\';
 	wchar_t *wbundle = NULL;
 	os_utf8_to_wcs_ptr(bundle, 0, &wbundle);
-	ShellExecuteW(NULL, L"open", wbundle, NULL, NULL, SW_SHOWNORMAL);
+	INT_PTR result = (INT_PTR)ShellExecuteW(NULL, L"open", wbundle, NULL, NULL, SW_SHOWNORMAL);
+	if (result <= 32)
+		obs_log(LOG_WARNING, "Could not open the Stream Deck plugin (error %d)", (int)result);
 	bfree(wbundle);
 #else
 	pid_t pid;
+	int status = -1;
 	char *argv[] = {"open", bundle, NULL};
 	if (posix_spawnp(&pid, "open", NULL, NULL, argv, environ) == 0)
-		waitpid(pid, NULL, 0);
+		waitpid(pid, &status, 0);
+	if (status != 0)
+		obs_log(LOG_WARNING, "Could not open the Stream Deck plugin (status %d)", status);
 #endif
 	bfree(bundle);
 }
